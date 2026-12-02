@@ -206,15 +206,20 @@ function PJSbssa2014( T::U, M::U, Rjb::U, Fss::Int64, Fnm::Int64, Frv::Int64, Fu
         σ = sqrt( ϕ^2 + τ^2 )
 
     else
-        bssaLO = PJSbssa2014( Ti[tidLO], M, Rjb, Fss, Fnm, Frv, Fuk, Vs30, Z1p0, region )
-        bssaHI = PJSbssa2014( Ti[tidHI], M, Rjb, Fss, Fnm, Frv, Fuk, Vs30, Z1p0, region )
+		# we need to interpolate
+		@inbounds TiLO = Ti[tidLO]
+		@inbounds TiHI = Ti[tidHI]
+		Tfrac = log(T/TiLO)/log(TiHI/TiLO)
 
-        lnSa = bssaLO.lnSa + log(T/Ti[tidLO])/log(Ti[tidHI]/Ti[tidLO])*(bssaHI.lnSa-bssaLO.lnSa)
+        bssaLO = PJSbssa2014( TiLO, M, Rjb, Fss, Fnm, Frv, Fuk, Vs30, Z1p0, region )
+        bssaHI = PJSbssa2014( TiHI, M, Rjb, Fss, Fnm, Frv, Fuk, Vs30, Z1p0, region )
+
+        lnSa = bssaLO.lnIM + Tfrac*(bssaHI.lnIM-bssaLO.lnIM)
 		Sa = exp( lnSa )
 
-		τ = bssaLO.τ + log(T/Ti[tidLO])/log(Ti[tidHI]/Ti[tidLO])*(bssaHI.τ - bssaLO.τ)
-		ϕ = bssaLO.ϕ + log(T/Ti[tidLO])/log(Ti[tidHI]/Ti[tidLO])*(bssaHI.ϕ - bssaLO.ϕ)
-		σ = bssaLO.σ + log(T/Ti[tidLO])/log(Ti[tidHI]/Ti[tidLO])*(bssaHI.σ - bssaLO.σ)
+		τ = bssaLO.τ + Tfrac*(bssaHI.τ - bssaLO.τ)
+		ϕ = bssaLO.ϕ + Tfrac*(bssaHI.ϕ - bssaLO.ϕ)
+		σ = bssaLO.σ + Tfrac*(bssaHI.σ - bssaLO.σ)
     end
 
     gm = PJSgroundMotion(Sa, lnSa, τ, ϕ, σ)
